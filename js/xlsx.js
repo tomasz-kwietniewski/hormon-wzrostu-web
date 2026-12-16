@@ -1,5 +1,5 @@
 /**
- * Zero-dependency .xlsx (Office Open XML) generator — 1:1 port of XlsxExport.kt.
+ * Zero-dependency .xlsx (Office Open XML) generator - 1:1 port of XlsxExport.kt.
  * Builds a valid ZIP (STORE method 0 with standard CRC32) containing UTF-8 OOXML parts
  * with Arial font stylesheet so Polish diacritics render cleanly in Excel / Google Sheets / Numbers.
  */

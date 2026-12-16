@@ -1,15 +1,18 @@
-const CACHE_NAME = 'hormon-pwa-v1.24.0';
+const CACHE_NAME = 'hormon-pwa-v1.24.1';
+/** Cache filled by the page itself with the generated .ics (see openReminderInCalendar in app.js). */
+const ICS_CACHE = 'hormon-ics';
+
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.24.0',
-  './js/app.js?v=1.24.0',
-  './js/domain.js',
-  './js/xlsx.js',
-  './js/ics.js',
-  './js/i18n.js',
-  './js/storage.js',
-  './manifest.webmanifest?v=1.24.0',
+  './styles.css?v=1.24.1',
+  './js/app.js?v=1.24.1',
+  './js/domain.js?v=1.24.1',
+  './js/xlsx.js?v=1.24.1',
+  './js/ics.js?v=1.24.1',
+  './js/i18n.js?v=1.24.1',
+  './js/storage.js?v=1.24.1',
+  './manifest.webmanifest?v=1.24.1',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -26,7 +29,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== ICS_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -35,6 +38,18 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Calendar reminder generated on this device: answered only from the local cache,
+  // never from the network (the file contains the child's name).
+  if (url.pathname.endsWith('/przypomnienie.ics')) {
+    event.respondWith(
+      caches
+        .open(ICS_CACHE)
+        .then((cache) => cache.match(url.origin + url.pathname))
+        .then((res) => res || new Response('Not found', { status: 404 })),
+    );
+    return;
+  }
 
   // Network-first for HTML navigations so updates arrive promptly; cache fallback offline.
   if (event.request.mode === 'navigate') {

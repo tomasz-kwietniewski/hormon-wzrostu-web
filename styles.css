@@ -595,11 +595,13 @@ button, input, textarea, select {
 }
 
 .chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   min-height: 36px;
-  padding: 6px 12px;
+  /* Equal side padding; the check mark sits in the left one, so the label
+     stays centred and the chip keeps its size when selected. */
+  padding: 6px 22px;
   border-radius: 10px;
   border: 1.5px solid var(--outline);
   background: var(--surface);
@@ -613,7 +615,28 @@ button, input, textarea, select {
   background: var(--primary-container);
   color: var(--on-primary-container);
   border-color: var(--primary);
-  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+/* The check mark keeps its place in every chip, so selecting a site does not
+   change chip widths and the other chips do not jump to another row. */
+.chip-check {
+  position: absolute;
+  left: 7px;
+  font-weight: 700;
+}
+
+.chip:not(.is-selected) .chip-check {
+  visibility: hidden;
+}
+
+.ampoule-start-hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 0.88rem;
 }
 
 /* New ampoule toggle tile */
@@ -801,4 +824,239 @@ button, input, textarea, select {
   .row-2col {
     grid-template-columns: 1fr;
   }
+}
+
+/* Reminder card: warning after a time change and the "save the file" fallback */
+.reminder-warning {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+.reminder-fallback {
+  margin-top: 8px;
+  white-space: normal;
+}
+
+.reminder-main-btn {
+  margin-top: 12px;
+}
+
+.reminder-done {
+  font-weight: 600;
+}
+
+.reminder-again,
+#btn-use-browser {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reminder-again {
+  margin-top: 4px;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Numbered steps: first start, iPhone install guide, reminder explanation */
+.steps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.step-num {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-text {
+  flex: 1 1 auto;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  padding-top: 3px;
+}
+
+.step-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.steps-install {
+  margin: 0;
+  gap: 14px;
+}
+
+.ios-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+}
+
+.ios-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  border: 1px solid var(--outline-soft);
+  color: #0A84FF;
+}
+
+.ios-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ios-app-mini {
+  border-radius: 9px;
+  box-shadow: var(--shadow-card);
+}
+
+.topbar-static {
+  position: static;
+}
+
+/* Install guide: the five taps stay pinned to the top of the screen, the part
+   of the page that Safari's menu and the collapsed Share sheet leave visible. */
+.install-path {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--outline-soft);
+}
+
+.install-path-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.install-app-icon {
+  flex: none;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(16, 24, 22, 0.16);
+}
+
+.install-path-title {
+  margin: 10px 0 6px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.install-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.install-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--outline-soft);
+  color: #0A84FF;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.install-pill-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.install-pill-icon {
+  display: inline-flex;
+}
+
+.install-pill-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* iOS draws View More as a chevron in a grey circle: same here, so the eye
+   finds the matching button in the Share sheet. */
+.install-pill-icon.is-circle {
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  border: 1px solid var(--outline-soft);
+}
+
+.install-pill-icon.is-circle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.install-lead {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.install-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--outline-soft);
+}
+
+.install-title {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.install-browser {
+  text-align: center;
 }

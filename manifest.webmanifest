@@ -1,6 +1,6 @@
 {
   "name": "Hormon Wzrostu Dawkowanie",
-  "short_name": "Hormon Wzrostu",
+  "short_name": "Hormon Wzrostu Dawkowanie",
   "description": "Dziennik dawkowania hormonu wzrostu, cykl ampułki, rotacja miejsc wkłucia i eksport do Excela. 100% lokalnie bez serwera.",
   "start_url": "./",
   "scope": "./",

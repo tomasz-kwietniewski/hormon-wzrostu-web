@@ -1,5 +1,5 @@
 /**
- * Core dosing domain logic — 1:1 port of Android Kotlin modules:
+ * Core dosing domain logic - 1:1 port of Android Kotlin modules:
  * Schedule.kt, CycleTimeline.kt, CycleMigration.kt, InjectionSite.kt,
  * Adherence.kt, Backup.kt, parseDoseInput (Calendar.kt).
  *
@@ -103,7 +103,7 @@ export function isoToLocalDate(iso) {
 
 export function formatLongDate(iso, lang) {
   const dt = isoToLocalDate(iso);
-  if (!dt) return '—';
+  if (!dt) return '-';
   const locale = lang === 'en' ? 'en-US' : 'pl-PL';
   return new Intl.DateTimeFormat(locale, {
     day: 'numeric',

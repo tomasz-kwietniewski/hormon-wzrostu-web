@@ -1,20 +1,23 @@
 /**
- * Localization (PL / EN) — matches Android values-pl/strings.xml and values/strings.xml
+ * Localization (PL / EN) - matches Android values-pl/strings.xml and values/strings.xml
  * plus PWA/iOS-specific guidance strings.
  */
 
-import { AmpouleState, formatMg } from './domain.js';
+import { AmpouleState, formatMg } from './domain.js?v=1.24.1';
 
 export const APP_NAME = 'Hormon Wzrostu Dawkowanie';
-export const APP_VERSION = '1.24 (Web/PWA)';
+export const APP_VERSION = '1.24.1 (Web/PWA)';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=pl.hormonwzrostu';
 export const PRIVACY_URL = 'https://tomaszkwietniewski.pl/hormon-wzrostu-dawkowanie/polityka-prywatnosci/';
 
 export const STRINGS = {
   pl: {
     // Main screen
-    not_configured_title: 'Brak konfiguracji',
-    not_configured_body: 'Uzupełnij imię dziecka, lek, dawkę dzienną i datę startu, aby zacząć śledzić dawkowanie i cykl ampułki.',
+    not_configured_title: 'Pierwsze uruchomienie',
+    not_configured_body: 'Jak to działa:',
+    onboarding_step1: 'Wpisz imię dziecka, lek i dawkę dzienną.',
+    onboarding_step2: 'Dodaj codzienne przypomnienie do Kalendarza.',
+    onboarding_step3: 'Po każdym zastrzyku stuknij „Oznacz: podano” i wybierz miejsce wkłucia.',
     btn_settings: 'Ustawienia / zmiana dawkowania',
     btn_configure: 'Skonfiguruj',
     disclaimer: 'To narzędzie tylko przypomina o dawce i pomaga prowadzić dziennik podań. Nie zastępuje ulotki leku ani zaleceń lekarza prowadzącego i nie jest poradą medyczną. Dawkowanie zawsze ustala lekarz.',
@@ -36,26 +39,65 @@ export const STRINGS = {
     summary_scheme: 'Dawka dzienna',
     summary_scheme_value: (v) => `${v} mg`,
     summary_ampoule: 'Ampułka',
-    summary_ampoule_value: (mg, days) => `${mg} mg (ok. ~${days} dni)`,
+    summary_ampoule_value: (mg, days) => `${mg} mg (ok. ${days} dni)`,
     summary_start: 'Start cyklu',
     summary_privacy: 'Prywatność',
     summary_privacy_value: 'Dane wyłącznie lokalnie na tym urządzeniu (bez serwera i bez konta)',
 
-    // iOS / PWA specific cards
-    ios_install_title: 'Dodaj aplikację na ekran główny iPhone’a',
-    ios_install_body: 'W Safari tapnij przycisk Udostępnij (kwadrat ze strzałką w górę), a potem „Dodaj do ekranu początkowego”. Aplikacja dostanie własną ikonę, będzie działać offline i bezpiecznie przechowa historię.',
-    ios_install_dismiss: 'Rozumiem, ukryj',
+    // iPhone install guide (Safari, before the app is on the Home Screen)
+    install_title: 'Zainstaluj aplikację na iPhonie',
+    install_lead: 'To zajmie pół minuty. Aplikacja będzie się otwierać z własnej ikony, bez paska Safari, zadziała też bez internetu, a dane zostaną tylko na tym telefonie.',
+    install_path_title: 'Stuknij po kolei:',
+    install_path_menu: 'Menu strony',
+    install_pill_share: 'Udostępnij',
+    install_pill_more: 'Pokaż więcej',
+    install_pill_home: 'Do ekranu głównego',
+    install_pill_add: 'Dodaj',
+    install_details_title: 'Te same kroki dokładniej',
+    install_step1: 'Stuknij przycisk menu strony na dole ekranu, obok adresu.',
+    install_step1_note: 'Jeśli przycisk Udostępnij widać od razu na pasku Safari, stuknij go i przejdź do kroku 3.',
+    install_step2: 'Stuknij Udostępnij.',
+    install_step3: 'Stuknij Pokaż więcej (strzałka w dół).',
+    install_step3_note: 'Gdy lista jest już rozwinięta, przejdź do kroku 4.',
+    install_step4: 'Stuknij Do ekranu głównego.',
+    install_step4_note: 'Jeśli jej nie widać, przewiń listę w dół. Gdy jej nie ma, na końcu listy stuknij Edycja czynności i dodaj tę opcję.',
+    install_step5: 'Nazwy nie zmieniaj. Zostaw włączone Otwórz jako aplikację www i stuknij Dodaj w prawym górnym rogu.',
+    install_done: 'Gotowe: na ekranie głównym pojawi się ikona Hormon Wzrostu. Od teraz otwieraj aplikację z niej.',
+    install_other_browser: 'Ta instrukcja dotyczy Safari. Skopiuj adres strony i otwórz go w Safari.',
+    install_copy_link: 'Kopiuj adres strony',
+    install_link_copied: 'Adres skopiowany. Wklej go w pasku adresu Safari.',
+    install_has_data: 'W Safari masz już zapisane dane. Zapisz najpierw kopię zapasową, a po instalacji wczytaj ją w aplikacji z ikony: Ustawienia, potem Importuj kopię zapasową.',
+    install_use_browser: 'Korzystaj w przeglądarce',
+    install_use_browser_note: 'Dane wpisane w Safari nie przeniosą się same do aplikacji z ikony.',
+    safari_card_title: 'Korzystasz z aplikacji w Safari',
+    safari_card_body: 'Z ikony na ekranie głównym aplikacja otwiera się szybciej i działa bez internetu. Dane z Safari nie przeniosą się do niej same.',
+    safari_card_btn: 'Jak dodać ikonę',
+    ios_install_dismiss: 'Ukryj',
 
     android_banner_title: 'Używasz Androida?',
     android_banner_body: 'Na Androida dostępna jest też natywna aplikacja w Google Play z wbudowanym budzikiem przypomnień.',
     android_banner_btn: 'Otwórz w Google Play',
 
-    reminder_card_title: 'Codzienne przypomnienie (bez serwera)',
-    reminder_card_body: (time) => `Ta wersja działa w 100% lokalnie na telefonie. Aby iPhone codziennie o ${time} przypominał o dawce również offline, dodaj cykliczne przypomnienie do systemowego Kalendarza jednym kliknięciem:`,
-    btn_add_calendar_reminder: (time) => `Dodaj przypomnienie do Kalendarza (${time})`,
+    reminder_setup_title: 'Ostatni krok: codzienne przypomnienie',
+    reminder_card_title: 'Codzienne przypomnienie',
+    reminder_card_body: (time) => `Na iPhonie ta aplikacja nie może sama wysyłać powiadomień. Dlatego przypomnienie zapiszesz w Kalendarzu iPhone’a: codziennie o ${time} telefon sam je wyświetli, także bez internetu.`,
+    btn_add_calendar_reminder: (time) => `Dodaj przypomnienie (${time})`,
+    reminder_done: (time) => `✓ Przypomnienie o ${time} przekazane do Kalendarza.`,
+    btn_reminder_again: 'Dodaj jeszcze raz',
+    reminder_intro_title: 'Dodawanie przypomnienia',
+    reminder_intro_body: 'Za chwilę otworzy się karta wydarzenia z Kalendarza.',
+    reminder_intro_step1: 'Jeśli iPhone zapyta, czy pozwolić na wyświetlenie zaproszenia z kalendarza, stuknij Pozwól.',
+    reminder_intro_step2: 'Na dole karty stuknij Dodaj do Kalendarza.',
+    reminder_intro_step3: (time) => `Zamknij kartę krzyżykiem w lewym górnym rogu, wrócisz do aplikacji. Kalendarz będzie przypominał codziennie o ${time}.`,
+    btn_continue: 'Dalej',
+    settings_saved_next_toast: 'Zapisano. Został ostatni krok: przypomnienie.',
+    reminder_fallback_toggle: 'Karta Kalendarza się nie pojawiła?',
+    reminder_fallback_link: 'Zapisz plik przypomnienia',
+    reminder_fallback_hint: 'Wybierz „Zachowaj w Plikach”, potem otwórz zapisany plik w aplikacji Pliki i dodaj wydarzenie do Kalendarza.',
+    reminder_time_changed: (oldT, newT) => `Godzina przypomnienia zmieniła się z ${oldT} na ${newT}. Dodaj przypomnienie jeszcze raz, a jeśli w Kalendarzu zostanie też stare, usuń je.`,
     reminder_health_tip_toggle: 'Wskazówka: przypomnienie przebijające tryb cichy',
-    reminder_health_tip_body: 'W iPhone’ie możesz też dodać sam alarm w systemowej aplikacji Zdrowie → Przeglądaj → Leki (obsługuje alerty krytyczne nawet w trybie cichym), a tutaj prowadzić cykl ampułki, miejsca wkłucia i eksport do Excela.',
-    reminder_ics_toast: 'Pobrano plik przypomnienia (.ics) — otwórz go, aby dodać do Kalendarza.',
+    reminder_health_tip_body: 'Przypomnienie, które dzwoni także przy wyciszonym telefonie, daje aplikacja Zdrowie: Przeglądaj, potem Leki. Po dodaniu leku włącz w jego opcjach przypomnienia uzupełniające i alerty krytyczne. Tutaj możesz dalej prowadzić cykl ampułki, miejsca wkłucia i eksport do Excela.',
+    reminder_ics_toast: 'Plik przypomnienia jest gotowy. Otwórz go, aby dodać wpis do Kalendarza.',
 
     // Settings screen
     settings_title: 'Ustawienia dawkowania',
@@ -98,6 +140,7 @@ export const STRINGS = {
     next_day: 'Następny dzień',
     edit_day_info: (day, est, mg) => `Dzień ${day}/~${est} • ${mg} mg`,
     btn_new_ampoule: 'Nowa ampułka od tego dnia',
+    ampoule_start_day_hint: 'W dniu startu cyklu zaczyna się pierwsza ampułka. Gdy otworzysz następną, zaznacz w oknie tamtego dnia „Nowa ampułka od tego dnia”.',
     edit_status_label: 'Status',
     save_and_close_hint: 'Zapisuje zmiany i zamyka okno',
     field_comment: 'Komentarz (opcjonalnie)',
@@ -129,7 +172,7 @@ export const STRINGS = {
 
     // Backup
     backup_section: 'Kopia zapasowa',
-    backup_hint: 'Zapisz plik kopii (np. w iCloud Drive / Pliki). Plik jest w 100% zgodny z wersją na Androida — możesz go zaimportować tutaj lub na nowym telefonie.',
+    backup_hint: 'Zapisz plik kopii (np. w iCloud Drive albo w aplikacji Pliki). Plik jest zgodny z wersją na Androida: możesz go wczytać tutaj albo na nowym telefonie.',
     btn_export_backup: 'Eksportuj kopię zapasową',
     btn_import_backup: 'Importuj kopię zapasową',
     import_confirm_title: 'Nadpisać obecne dane?',
@@ -137,7 +180,7 @@ export const STRINGS = {
       `Import tej kopii (dziecko: ${child}, zapisane podania: ${count}) zastąpi wszystkie obecne ustawienia i historię na tym urządzeniu.`,
     btn_import_confirm: 'Importuj',
     import_ok: 'Kopia zaimportowana.',
-    import_fail: 'Import nieudany — błędny plik.',
+    import_fail: 'Import nieudany: to nie jest poprawny plik kopii.',
     export_backup_toast: 'Zapisano plik kopii zapasowej (.json).',
 
     // Status words (also used in export)
@@ -147,8 +190,11 @@ export const STRINGS = {
   },
 
   en: {
-    not_configured_title: 'Not configured',
-    not_configured_body: "Fill in the child's name, medicine, daily dose and start date to start tracking doses and ampoule cycles.",
+    not_configured_title: 'First start',
+    not_configured_body: 'How it works:',
+    onboarding_step1: "Enter the child's name, medicine and daily dose.",
+    onboarding_step2: 'Add the daily reminder to Calendar.',
+    onboarding_step3: 'After each injection tap "Mark as given" and choose the injection site.',
     btn_settings: 'Settings / change dosing',
     btn_configure: 'Set up',
     disclaimer: "This tool only reminds you about the dose and helps keep a dosing log. It does not replace the medicine leaflet or your doctor's instructions and is not medical advice. Dosing is always determined by a doctor.",
@@ -175,20 +221,59 @@ export const STRINGS = {
     summary_privacy: 'Privacy',
     summary_privacy_value: 'Stored locally on this device only (no server, no account)',
 
-    ios_install_title: 'Add this app to your iPhone Home Screen',
-    ios_install_body: 'In Safari, tap Share (square with up arrow) and choose "Add to Home Screen". The app gets its own icon, works offline, and keeps your log safely on the device.',
-    ios_install_dismiss: 'Got it, hide',
+    install_title: 'Install the app on your iPhone',
+    install_lead: 'It takes half a minute. The app will open from its own icon without the Safari bar, work offline, and keep data only on this phone.',
+    install_path_title: 'Tap in this order:',
+    install_path_menu: 'Page Menu',
+    install_pill_share: 'Share',
+    install_pill_more: 'View More',
+    install_pill_home: 'Add to Home Screen',
+    install_pill_add: 'Add',
+    install_details_title: 'The same steps in more detail',
+    install_step1: 'Tap the Page Menu button at the bottom of the screen, next to the address.',
+    install_step1_note: 'If the Share button is visible on the Safari bar, tap it and go to step 3.',
+    install_step2: 'Tap Share.',
+    install_step3: 'Tap View More (the down arrow).',
+    install_step3_note: 'If the list is already expanded, go to step 4.',
+    install_step4: 'Tap Add to Home Screen.',
+    install_step4_note: "If you can't see it, scroll down. If it isn't there, tap Edit Actions at the end of the list and add it.",
+    install_step5: 'Keep the name as it is. Leave Open as Web App turned on and tap Add in the top right corner.',
+    install_done: 'Done: the Hormon Wzrostu icon will appear on your Home Screen. From now on open the app from there.',
+    install_other_browser: 'These steps are for Safari. Copy the page address and open it in Safari.',
+    install_copy_link: 'Copy page address',
+    install_link_copied: 'Address copied. Paste it into the Safari address bar.',
+    install_has_data: 'You already have data in Safari. Export a backup first, and after installing import it in the Home Screen app: Settings, then Import backup.',
+    install_use_browser: 'Keep using the browser',
+    install_use_browser_note: 'Data entered in Safari does not move to the Home Screen app by itself.',
+    safari_card_title: 'You are using the app in Safari',
+    safari_card_body: 'From a Home Screen icon the app opens faster and works offline. Data from Safari does not move there by itself.',
+    safari_card_btn: 'How to add the icon',
+    ios_install_dismiss: 'Hide',
 
     android_banner_title: 'Using Android?',
     android_banner_body: 'A native Android version with built-in alarm reminders is also available on Google Play.',
     android_banner_btn: 'Open in Google Play',
 
-    reminder_card_title: 'Daily reminder (no server)',
-    reminder_card_body: (time) => `This version runs 100% locally on your phone. To get a reliable daily ${time} reminder on iPhone even offline, add a repeating reminder to Apple Calendar in one tap:`,
-    btn_add_calendar_reminder: (time) => `Add daily Calendar reminder (${time})`,
+    reminder_setup_title: 'Last step: daily reminder',
+    reminder_card_title: 'Daily reminder',
+    reminder_card_body: (time) => `On iPhone this app can't send notifications by itself. So you save the reminder in iPhone Calendar: every day at ${time} the phone will show it, even offline.`,
+    btn_add_calendar_reminder: (time) => `Add reminder (${time})`,
+    reminder_done: (time) => `✓ The ${time} reminder was handed over to Calendar.`,
+    btn_reminder_again: 'Add again',
+    reminder_intro_title: 'Adding the reminder',
+    reminder_intro_body: 'A Calendar event card will open in a moment.',
+    reminder_intro_step1: 'If the iPhone asks whether to show a calendar invite, tap Allow.',
+    reminder_intro_step2: 'At the bottom of the card tap Add to Calendar.',
+    reminder_intro_step3: (time) => `Close the card with the X in the top left corner to return to the app. Calendar will remind you every day at ${time}.`,
+    btn_continue: 'Continue',
+    settings_saved_next_toast: 'Saved. One last step left: the reminder.',
+    reminder_fallback_toggle: "The Calendar card didn't appear?",
+    reminder_fallback_link: 'Save the reminder file',
+    reminder_fallback_hint: 'Choose "Save to Files", then open the saved file in the Files app and add the event to Calendar.',
+    reminder_time_changed: (oldT, newT) => `The reminder time changed from ${oldT} to ${newT}. Add the reminder again and delete the old one if it stays in Calendar.`,
     reminder_health_tip_toggle: 'Tip: alerts that bypass Silent Mode',
-    reminder_health_tip_body: 'On iPhone you can also set a basic alarm in Apple Health → Browse → Medications (supports Critical Alerts even in Silent Mode), and use this app to track ampoule cycles, injection site rotation, and Excel reports.',
-    reminder_ics_toast: 'Reminder file (.ics) ready — open it to add to Calendar.',
+    reminder_health_tip_body: 'For a reminder that sounds even when the phone is muted, use the Health app: Browse, then Medications. After adding the medication, turn on Follow Up Reminders and Critical Alerts in its options. Keep using this app for the ampoule cycle, injection sites and Excel export.',
+    reminder_ics_toast: 'The reminder file is ready. Open it to add the event to Calendar.',
 
     settings_title: 'Dosing settings',
     btn_cancel: 'Cancel',
@@ -229,6 +314,7 @@ export const STRINGS = {
     next_day: 'Next day',
     edit_day_info: (day, est, mg) => `Day ${day}/~${est} • ${mg} mg`,
     btn_new_ampoule: 'New ampoule from this day',
+    ampoule_start_day_hint: 'The first ampoule starts on the cycle start day. When you open the next one, tick “New ampoule from this day” in that day’s window.',
     edit_status_label: 'Status',
     save_and_close_hint: 'Saves changes and closes',
     field_comment: 'Comment (optional)',
@@ -259,7 +345,7 @@ export const STRINGS = {
     export_done_toast: 'Excel file (.xlsx) generated.',
 
     backup_section: 'Backup',
-    backup_hint: 'Save a backup file (e.g. to iCloud Drive / Files). Fully compatible with the Android app — import it here or on a new phone anytime.',
+    backup_hint: 'Save a backup file (e.g. to iCloud Drive or Files). It is compatible with the Android app: import it here or on a new phone.',
     btn_export_backup: 'Export backup',
     btn_import_backup: 'Import backup',
     import_confirm_title: 'Overwrite current data?',
@@ -267,7 +353,7 @@ export const STRINGS = {
       `Importing this backup (child: ${child}, recorded doses: ${count}) will replace all current settings and history on this device.`,
     btn_import_confirm: 'Import',
     import_ok: 'Backup imported.',
-    import_fail: 'Import failed — invalid file.',
+    import_fail: 'Import failed: this is not a valid backup file.',
     export_backup_toast: 'Backup file (.json) saved.',
 
     status_given: 'given',

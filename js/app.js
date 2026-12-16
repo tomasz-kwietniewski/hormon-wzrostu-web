@@ -18,7 +18,7 @@ import {
   parseNumberFlexible,
   scheduleIsValid,
   todayIso,
-} from './domain.js';
+} from './domain.js?v=1.24.1';
 import {
   ampouleHint,
   APP_NAME,
@@ -27,10 +27,10 @@ import {
   PRIVACY_URL,
   resolveLang,
   STRINGS,
-} from './i18n.js';
-import { buildReminderIcs } from './ics.js';
-import { requestPersistentStorage, Store } from './storage.js';
-import { buildIntakeXlsx, exportFileName } from './xlsx.js';
+} from './i18n.js?v=1.24.1';
+import { buildReminderIcs } from './ics.js?v=1.24.1';
+import { requestPersistentStorage, Store } from './storage.js?v=1.24.1';
+import { buildIntakeXlsx, exportFileName } from './xlsx.js?v=1.24.1';
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
@@ -46,6 +46,13 @@ const SETTINGS_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="curr
 const CLOSE_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
   <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
 </svg>`;
+
+// Small pictures of the iPhone Safari buttons used in the install guide.
+const IOS_MENU_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 7h14M5 12h14M5 17h10"/></svg>`;
+const IOS_SHARE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M7 11H5.5v9.5h13V11H17"/></svg>`;
+const IOS_TOGGLE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6.5" width="20" height="11" rx="5.5" fill="#34C759"/><circle cx="16.5" cy="12" r="4.2" fill="#FFFFFF"/></svg>`;
+const IOS_MORE_DOWN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></svg>`;
+const IOS_ADD_HOME_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>`;
 
 const store = new Store();
 
@@ -63,6 +70,8 @@ const ui = {
   settingsError: null,
   // Import confirmation modal
   pendingImport: null, // { text, childName, doseCount }
+  // Short explanation shown before iOS opens the Calendar card
+  reminderIntro: false,
 };
 
 let toastTimer = null;
@@ -111,19 +120,38 @@ function isIosDevice() {
   return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
+/** iPhone browsers other than Safari (Chrome, Firefox, in-app browsers of Messenger, Gmail...). */
+function isOtherIosBrowser() {
+  return /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|LinkedInApp|Twitter/i.test(navigator.userAgent || '');
+}
+
+/**
+ * On iPhone in Safari, data entered in the browser stays apart from the Home Screen app.
+ * A first-time visitor therefore starts with the install guide instead of the app.
+ * Someone who already has data in Safari (or chose the browser) goes straight to the app.
+ */
+function startsWithInstallGuide() {
+  return (
+    isIosDevice() &&
+    !isStandaloneMode() &&
+    !scheduleIsValid(store.state.schedule) &&
+    !store.isIosBrowserModeChosen()
+  );
+}
+
 function isAndroidDevice() {
   return /Android/i.test(navigator.userAgent || '');
 }
 
+/**
+ * Hands a generated file to the user: the native Share Sheet when available (iOS Safari),
+ * otherwise a regular download. Returns false when the user cancelled the Share Sheet,
+ * so callers do not show a "done" message for something that did not happen.
+ */
 async function deliverFile(bytesOrString, fileName, mimeType, shareTitle) {
-  const blob =
-    bytesOrString instanceof Uint8Array
-      ? new Blob([bytesOrString], { type: mimeType })
-      : new Blob([bytesOrString], { type: mimeType });
+  const blob = new Blob([bytesOrString], { type: mimeType });
 
-  // Prefer native Share Sheet on mobile (iOS Safari) for xlsx/json when supported.
   if (
-    mimeType !== 'text/calendar;charset=utf-8' &&
     typeof navigator !== 'undefined' &&
     typeof navigator.share === 'function' &&
     typeof File === 'function'
@@ -132,10 +160,10 @@ async function deliverFile(bytesOrString, fileName, mimeType, shareTitle) {
       const file = new File([blob], fileName, { type: mimeType });
       if (!navigator.canShare || navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: shareTitle });
-        return;
+        return true;
       }
     } catch (err) {
-      if (err && err.name === 'AbortError') return;
+      if (err && err.name === 'AbortError') return false;
     }
   }
 
@@ -150,6 +178,55 @@ async function deliverFile(bytesOrString, fileName, mimeType, shareTitle) {
     URL.revokeObjectURL(url);
     a.remove();
   }, 2000);
+  return true;
+}
+
+const ICS_CACHE = 'hormon-ics';
+const ICS_PATH = 'przypomnienie.ics';
+const ICS_FILE_NAME = 'przypomnienie_hormon.ics';
+
+/**
+ * Opens the reminder in iPhone Calendar without any server: the .ics text is put into
+ * Cache Storage on this device and the page navigates to ./przypomnienie.ics, which the
+ * service worker answers from that cache with Content-Type text/calendar. Safari treats
+ * such a navigation like a calendar link from a website (blob downloads are unreliable
+ * on iOS). Returns false when no service worker controls the page yet.
+ */
+async function openReminderInCalendar(ics) {
+  if (typeof caches === 'undefined' || !navigator.serviceWorker?.controller) return false;
+  try {
+    const url = new URL(ICS_PATH, window.location.href).href;
+    const cache = await caches.open(ICS_CACHE);
+    await cache.put(url, new Response(ics, { headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
+    window.location.href = url;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function currentReminderIcs() {
+  return buildReminderIcs(store.state.schedule, getLang());
+}
+
+function reminderTimeStr() {
+  const s = store.state.schedule;
+  return `${pad2(s.reminderHour)}:${pad2(s.reminderMinute)}`;
+}
+
+/** Opens the Calendar card (or, without a service worker, hands over the .ics file). */
+async function sendReminderToCalendar() {
+  const t = getStrings();
+  const ics = currentReminderIcs();
+  const time = reminderTimeStr();
+  if (await openReminderInCalendar(ics)) {
+    store.setReminderExportedTime(time);
+    return;
+  }
+  if (await deliverFile(ics, ICS_FILE_NAME, 'text/calendar', t.reminder_card_title)) {
+    store.setReminderExportedTime(time);
+    showToast(t.reminder_ics_toast);
+  }
 }
 
 function openSettings() {
@@ -221,6 +298,11 @@ function renderMainScreen() {
   const todayNext = valid && !todayEv ? nextDose(schedule, intake, doses, ui.today, ampouleStarts) : null;
 
   const showIosBanner = isIosDevice() && !isStandaloneMode() && !store.isIosBannerDismissed();
+  const timeStr = `${pad2(schedule.reminderHour)}:${pad2(schedule.reminderMinute)}`;
+  const exportedTime = store.getReminderExportedTime();
+  // Until the reminder is in Calendar (or after the time changed) it is the next thing to do,
+  // so its card goes to the top of the screen; afterwards it shrinks and moves down.
+  const reminderPending = valid && exportedTime !== timeStr;
   const showAndroidBanner = isAndroidDevice() && !store.isAndroidBannerDismissed();
 
   const parts = [];
@@ -241,10 +323,11 @@ function renderMainScreen() {
 
   if (showIosBanner) {
     parts.push(`
-      <section class="card card-tertiary" aria-label="${esc(t.ios_install_title)}">
-        <h2 class="card-title">${esc(t.ios_install_title)}</h2>
-        <p class="card-body">${esc(t.ios_install_body)}</p>
+      <section class="card card-tertiary" aria-label="${esc(t.safari_card_title)}">
+        <h2 class="card-title">${esc(t.safari_card_title)}</h2>
+        <p class="card-body">${esc(t.safari_card_body)}</p>
         <div class="banner-actions">
+          <button class="btn btn-primary btn-compact" id="btn-show-install">${esc(t.safari_card_btn)}</button>
           <button class="btn btn-text btn-compact" id="btn-dismiss-ios">${esc(t.ios_install_dismiss)}</button>
         </div>
       </section>
@@ -269,10 +352,17 @@ function renderMainScreen() {
       <section class="card">
         <h2 class="card-title">${esc(t.not_configured_title)}</h2>
         <p class="card-body">${esc(t.not_configured_body)}</p>
+        <ol class="steps">
+          <li><span class="step-num">1</span><span class="step-text">${esc(t.onboarding_step1)}</span></li>
+          <li><span class="step-num">2</span><span class="step-text">${esc(t.onboarding_step2)}</span></li>
+          <li><span class="step-num">3</span><span class="step-text">${esc(t.onboarding_step3)}</span></li>
+        </ol>
       </section>
       <button class="btn btn-primary btn-full" id="btn-configure">${esc(t.btn_configure)}</button>
     `);
   } else {
+    if (reminderPending) parts.push(renderReminderCard(timeStr, exportedTime));
+
     // Today dose card
     const givenToday = intake.has(ui.today);
     const skippedToday = skipped.has(ui.today);
@@ -322,21 +412,7 @@ function renderMainScreen() {
       <button class="btn btn-primary btn-full" id="btn-export-xlsx">${esc(t.btn_export_xlsx)}</button>
     `);
 
-    // Local daily reminder (.ics) card
-    const timeStr = `${pad2(schedule.reminderHour)}:${pad2(schedule.reminderMinute)}`;
-    parts.push(`
-      <section class="card card-tertiary" id="reminder-card">
-        <h2 class="card-title">${esc(t.reminder_card_title)}</h2>
-        <p class="card-body">${esc(t.reminder_card_body(timeStr))}</p>
-        <div style="margin-top:12px;">
-          <button class="btn btn-primary btn-full" id="btn-export-ics">${esc(t.btn_add_calendar_reminder(timeStr))}</button>
-        </div>
-        <details class="tip-details">
-          <summary>${esc(t.reminder_health_tip_toggle)}</summary>
-          <p>${esc(t.reminder_health_tip_body)}</p>
-        </details>
-      </section>
-    `);
+    if (!reminderPending) parts.push(renderReminderCard(timeStr, exportedTime));
 
     // Schedule summary card
     parts.push(`
@@ -383,6 +459,157 @@ function renderMainScreen() {
 
   parts.push('</main>');
   return parts.join('');
+}
+
+function renderReminderCard(timeStr, exportedTime) {
+  const t = getStrings();
+  const exported = exportedTime === timeStr;
+  const changed = Boolean(exportedTime) && !exported;
+  const fallback = `
+    <details class="tip-details">
+      <summary>${esc(t.reminder_fallback_toggle)}</summary>
+      <button class="btn btn-outlined btn-compact reminder-fallback" id="btn-save-ics">${esc(t.reminder_fallback_link)}</button>
+      <p>${esc(t.reminder_fallback_hint)}</p>
+    </details>
+    <details class="tip-details">
+      <summary>${esc(t.reminder_health_tip_toggle)}</summary>
+      <p>${esc(t.reminder_health_tip_body)}</p>
+    </details>`;
+
+  if (exported) {
+    return `
+      <section class="card" id="reminder-card">
+        <h2 class="card-title">${esc(t.reminder_card_title)}</h2>
+        <p class="card-body reminder-done">${esc(t.reminder_done(timeStr))}</p>
+        <button class="btn btn-text btn-compact reminder-again" id="btn-export-ics">${esc(t.btn_reminder_again)}</button>
+        ${fallback}
+      </section>
+    `;
+  }
+
+  return `
+    <section class="card card-tertiary" id="reminder-card">
+      <h2 class="card-title">${esc(changed ? t.reminder_card_title : t.reminder_setup_title)}</h2>
+      ${changed
+        ? `<p class="card-body reminder-warning" role="status">${esc(t.reminder_time_changed(exportedTime, timeStr))}</p>`
+        : `<p class="card-body">${esc(t.reminder_card_body(timeStr))}</p>`}
+      <button class="btn btn-primary btn-full reminder-main-btn" id="btn-export-ics">${esc(t.btn_add_calendar_reminder(timeStr))}</button>
+      ${fallback}
+    </section>
+  `;
+}
+
+function renderInstallScreen() {
+  const t = getStrings();
+  const hasData = scheduleIsValid(store.state.schedule);
+  const step = (n, text, icons, note = '') => `
+    <li>
+      <span class="step-num">${n}</span>
+      <span class="step-text">
+        ${esc(text)}
+        ${icons ? `<span class="ios-buttons">${icons}</span>` : ''}
+        ${note ? `<span class="step-note">${esc(note)}</span>` : ''}
+      </span>
+    </li>`;
+  const icon = (svg) => `<span class="ios-btn" aria-hidden="true">${svg}</span>`;
+
+  const pill = (n, content, label = '') => `
+    <li class="install-pill"${label ? ` aria-label="${esc(label)}"` : ''}>
+      <span class="install-pill-num" aria-hidden="true">${n}</span>${content}
+    </li>`;
+
+  return `
+    ${hasData ? `
+      <header class="topbar topbar-static">
+        <div class="topbar-left">
+          <div class="brand-badge">${LOGO_SVG}</div>
+          <h1 class="topbar-title">${esc(APP_NAME)}</h1>
+        </div>
+        <button class="btn btn-text btn-compact" id="btn-install-back">${esc(t.btn_back)}</button>
+      </header>` : ''}
+    <section class="install-path" aria-labelledby="install-title">
+      <div class="install-path-head">
+        <img class="install-app-icon" src="./icons/apple-touch-icon.png" alt="" width="40" height="40">
+        <h2 class="install-title" id="install-title">${esc(t.install_title)}</h2>
+      </div>
+      <p class="install-path-title">${esc(t.install_path_title)}</p>
+      <ol class="install-pills">
+        ${pill(1, `<span class="install-pill-icon" aria-hidden="true">${IOS_MENU_SVG}</span>`, `${t.install_path_menu}`)}
+        ${pill(2, `<span class="install-pill-icon" aria-hidden="true">${IOS_SHARE_SVG}</span><span>${esc(t.install_pill_share)}</span>`)}
+        ${pill(3, `<span class="install-pill-icon is-circle" aria-hidden="true">${IOS_MORE_DOWN_SVG}</span><span>${esc(t.install_pill_more)}</span>`)}
+        ${pill(4, `<span class="install-pill-icon" aria-hidden="true">${IOS_ADD_HOME_SVG}</span><span>${esc(t.install_pill_home)}</span>`)}
+        ${pill(5, `<span>${esc(t.install_pill_add)}</span>`)}
+      </ol>
+    </section>
+    <main class="content install-screen">
+      <p class="card-body install-lead">${esc(t.install_lead)}</p>
+
+      ${isOtherIosBrowser() ? `
+        <section class="card card-tertiary">
+          <p class="card-body">${esc(t.install_other_browser)}</p>
+          <div class="banner-actions">
+            <button class="btn btn-primary btn-compact" id="btn-copy-link">${esc(t.install_copy_link)}</button>
+          </div>
+        </section>` : ''}
+
+      ${hasData ? `
+        <section class="card card-tertiary">
+          <p class="card-body">${esc(t.install_has_data)}</p>
+          <div class="banner-actions">
+            <button class="btn btn-primary btn-compact" id="btn-install-backup">${esc(t.btn_export_backup)}</button>
+          </div>
+        </section>` : ''}
+
+      <section class="card">
+        <h3 class="card-title">${esc(t.install_details_title)}</h3>
+        <ol class="steps steps-install">
+          ${step(1, t.install_step1, icon(IOS_MENU_SVG), t.install_step1_note)}
+          ${step(2, t.install_step2, icon(IOS_SHARE_SVG))}
+          ${step(3, t.install_step3, icon(IOS_MORE_DOWN_SVG), t.install_step3_note)}
+          ${step(4, t.install_step4, icon(IOS_ADD_HOME_SVG), t.install_step4_note)}
+          ${step(5, t.install_step5, icon(IOS_TOGGLE_SVG))}
+        </ol>
+        <p class="install-done">
+          <img class="ios-app-mini" src="./icons/apple-touch-icon.png" alt="" width="34" height="34">
+          <span>${esc(t.install_done)}</span>
+        </p>
+      </section>
+
+      ${hasData ? '' : `
+        <div class="install-browser">
+          <button class="btn btn-text" id="btn-use-browser">${esc(t.install_use_browser)}</button>
+          <p class="card-body small muted">${esc(t.install_use_browser_note)}</p>
+        </div>`}
+
+      <p class="disclaimer">${esc(t.disclaimer)}</p>
+      <footer class="footer-links">
+        <a href="${PRIVACY_URL}" target="_blank" rel="noopener">${esc(t.privacy_policy_link)}</a>
+        <a href="${PLAY_STORE_URL}" target="_blank" rel="noopener">${esc(t.play_store_link)}</a>
+      </footer>
+    </main>
+  `;
+}
+
+function renderReminderIntroModal() {
+  const t = getStrings();
+  const time = reminderTimeStr();
+  return `
+    <div class="modal-backdrop" id="reminder-intro-backdrop" role="dialog" aria-modal="true" aria-labelledby="reminder-intro-title">
+      <div class="modal-card">
+        <h2 class="card-title" id="reminder-intro-title" style="margin:0;">${esc(t.reminder_intro_title)}</h2>
+        <p class="card-body">${esc(t.reminder_intro_body)}</p>
+        <ol class="steps">
+          <li><span class="step-num">1</span><span class="step-text">${esc(t.reminder_intro_step1)}</span></li>
+          <li><span class="step-num">2</span><span class="step-text">${esc(t.reminder_intro_step2)}</span></li>
+          <li><span class="step-num">3</span><span class="step-text">${esc(t.reminder_intro_step3(time))}</span></li>
+        </ol>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px;">
+          <button type="button" class="btn btn-text" id="btn-reminder-intro-cancel">${esc(t.btn_cancel)}</button>
+          <button type="button" class="btn btn-primary" id="btn-reminder-intro-go">${esc(t.btn_continue)}</button>
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function renderCalendarCard() {
@@ -567,7 +794,7 @@ function renderDayEditModal() {
   const isCorrection = doseParsed.valid && doseParsed.overrideMg !== null;
 
   const subtitle = ev
-    ? `${statusWord(t, status)} · ${t.edit_day_info(ev.dayInCycle, daysEst, formatMg(doses[date] ?? plannedMg, lang))}`
+    ? `${statusWord(t, status)} • ${t.edit_day_info(ev.dayInCycle, daysEst, formatMg(doses[date] ?? plannedMg, lang))}`
     : statusWord(t, status);
 
   const suggestedToken = InjectionSites.suggestedFor(sites, date);
@@ -623,12 +850,12 @@ function renderDayEditModal() {
             ? `
           <div class="field">
             <span class="field-label">${esc(t.edit_site_label)}</span>
-            ${!draft.site ? `<div class="field-helper" style="color:var(--primary);font-weight:600;">${esc(t.site_suggested(suggestedLabel))}</div>` : ''}
+            <div class="field-helper" style="color:var(--primary);font-weight:600;">${esc(t.site_suggested(suggestedLabel))}</div>
             <div class="chip-group">
               ${InjectionSites.ROTATION.map((tok) => {
                 const isSel = draft.site === tok;
                 const lbl = t.sites[tok] ?? tok;
-                return `<button type="button" class="chip ${isSel ? 'is-selected' : ''}" data-site="${tok}">${isSel ? '✓ ' : ''}${esc(lbl)}</button>`;
+                return `<button type="button" class="chip ${isSel ? 'is-selected' : ''}" data-site="${tok}" aria-pressed="${isSel}"><span class="chip-check" aria-hidden="true">✓</span>${esc(lbl)}</button>`;
               }).join('')}
             </div>
           </div>
@@ -644,7 +871,9 @@ function renderDayEditModal() {
             <span>${esc(t.btn_new_ampoule)}</span>
           </label>
         `
-            : ''
+            : canDose && isStartDay
+              ? `<p class="ampoule-start-hint">${esc(t.ampoule_start_day_hint)}</p>`
+              : ''
         }
 
         ${
@@ -693,15 +922,25 @@ function renderImportConfirmModal() {
 function renderModal() {
   const root = document.getElementById('modal-root');
   if (!root) return;
+  // Every tap re-renders the dialog; without this the scrolled dialog jumps back to the top
+  // on small iPhones. A different day (or another dialog) starts at the top as expected.
+  const key = ui.pendingImport ? 'import' : ui.reminderIntro ? 'reminder' : ui.selectedDate ? `day:${ui.selectedDate}` : '';
+  const prevScroll = root.dataset.modalKey === key ? root.querySelector('.modal-card')?.scrollTop ?? 0 : 0;
   if (ui.pendingImport) {
     root.innerHTML = renderImportConfirmModal();
     bindImportModalEvents();
+  } else if (ui.reminderIntro) {
+    root.innerHTML = renderReminderIntroModal();
+    bindReminderIntroEvents();
   } else if (ui.selectedDate && ui.dialogDraft) {
     root.innerHTML = renderDayEditModal();
     bindDayModalEvents();
   } else {
     root.innerHTML = '';
   }
+  root.dataset.modalKey = key;
+  const card = root.querySelector('.modal-card');
+  if (card && prevScroll) card.scrollTop = prevScroll;
 }
 
 function render() {
@@ -711,6 +950,9 @@ function render() {
   if (ui.screen === 'settings') {
     root.innerHTML = renderSettingsScreen();
     bindSettingsEvents();
+  } else if (ui.screen === 'install') {
+    root.innerHTML = renderInstallScreen();
+    bindInstallEvents();
   } else {
     root.innerHTML = renderMainScreen();
     bindMainEvents();
@@ -724,6 +966,11 @@ function bindMainEvents() {
   document.getElementById('btn-configure')?.addEventListener('click', openSettings);
 
   document.getElementById('btn-dismiss-ios')?.addEventListener('click', () => store.dismissIosBanner());
+  document.getElementById('btn-show-install')?.addEventListener('click', () => {
+    ui.screen = 'install';
+    render();
+    window.scrollTo(0, 0);
+  });
   document.getElementById('btn-dismiss-android')?.addEventListener('click', () => store.dismissAndroidBanner());
 
   document.getElementById('btn-mark-today')?.addEventListener('click', () => {
@@ -780,22 +1027,76 @@ function bindMainEvents() {
     );
     const bytes = buildIntakeXlsx(t.xlsx_sheet, labels, rows);
     const fileName = exportFileName(schedule.childName, ui.today);
-    await deliverFile(
+    const delivered = await deliverFile(
       bytes,
       fileName,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       t.btn_export_xlsx,
     );
-    showToast(t.export_done_toast);
+    if (delivered) showToast(t.export_done_toast);
   });
 
-  document.getElementById('btn-export-ics')?.addEventListener('click', async () => {
-    const lang = getLang();
+  document.getElementById('btn-export-ics')?.addEventListener('click', () => {
+    if (isIosDevice()) {
+      // iOS shows its own permission question and a Calendar card; say so before it happens.
+      ui.reminderIntro = true;
+      renderModal();
+    } else {
+      sendReminderToCalendar();
+    }
+  });
+
+  document.getElementById('btn-save-ics')?.addEventListener('click', async () => {
     const t = getStrings();
-    const appUrl = window.location.origin + window.location.pathname;
-    const ics = buildReminderIcs(store.state.schedule, lang, appUrl);
-    await deliverFile(ics, 'hormon_przypomnienie.ics', 'text/calendar;charset=utf-8', t.reminder_card_title);
-    showToast(t.reminder_ics_toast);
+    const ics = currentReminderIcs();
+    if (await deliverFile(ics, ICS_FILE_NAME, 'text/calendar', t.reminder_card_title)) {
+      store.setReminderExportedTime(reminderTimeStr());
+      showToast(t.reminder_ics_toast);
+    }
+  });
+}
+
+function bindInstallEvents() {
+  const t = getStrings();
+  document.getElementById('btn-install-back')?.addEventListener('click', () => {
+    ui.screen = 'main';
+    render();
+  });
+  document.getElementById('btn-use-browser')?.addEventListener('click', () => {
+    store.chooseIosBrowserMode();
+    ui.screen = 'main';
+    render();
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('btn-install-backup')?.addEventListener('click', async () => {
+    const json = store.exportBackup();
+    if (await deliverFile(json, `hormon_backup_${ui.today}.json`, 'application/json', t.backup_section)) {
+      showToast(t.export_backup_toast);
+    }
+  });
+  document.getElementById('btn-copy-link')?.addEventListener('click', async () => {
+    const url = window.location.origin + window.location.pathname;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(t.install_link_copied);
+    } catch {
+      window.prompt(t.install_copy_link, url);
+    }
+  });
+}
+
+function bindReminderIntroEvents() {
+  const close = () => {
+    ui.reminderIntro = false;
+    renderModal();
+  };
+  document.getElementById('reminder-intro-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'reminder-intro-backdrop') close();
+  });
+  document.getElementById('btn-reminder-intro-cancel')?.addEventListener('click', close);
+  document.getElementById('btn-reminder-intro-go')?.addEventListener('click', () => {
+    close();
+    sendReminderToCalendar();
   });
 }
 
@@ -860,8 +1161,9 @@ function bindSettingsEvents() {
   document.getElementById('btn-export-backup')?.addEventListener('click', async () => {
     const json = store.exportBackup();
     const fileName = `hormon_backup_${ui.today}.json`;
-    await deliverFile(json, fileName, 'application/json', t.backup_section);
-    showToast(t.export_backup_toast);
+    if (await deliverFile(json, fileName, 'application/json', t.backup_section)) {
+      showToast(t.export_backup_toast);
+    }
   });
 
   const fileInput = document.getElementById('input-import-file');
@@ -887,7 +1189,7 @@ function bindSettingsEvents() {
     }
     ui.pendingImport = {
       text,
-      childName: parsed.schedule.childName.trim() || '—',
+      childName: parsed.schedule.childName.trim() || '-',
       doseCount: parsed.intake.size,
     };
     renderModal();
@@ -910,6 +1212,7 @@ function bindSettingsEvents() {
       return;
     }
 
+    const firstSetup = !scheduleIsValid(store.state.schedule);
     const [hRaw, mRaw] = (d.timeStr || '19:00').split(':');
     const hour = Math.min(23, Math.max(0, Number.parseInt(hRaw, 10) || 19));
     const minute = Math.min(59, Math.max(0, Number.parseInt(mRaw, 10) || 0));
@@ -928,6 +1231,7 @@ function bindSettingsEvents() {
     ui.screen = 'main';
     render();
     window.scrollTo(0, 0);
+    if (firstSetup) showToast(t.settings_saved_next_toast);
   });
 }
 
@@ -1045,6 +1349,10 @@ function bindDayModalEvents() {
 
   document.getElementById('btn-status-missed')?.addEventListener('click', () => {
     draft.chosenGiven = false;
+    // A skipped day keeps no injection site and no new ampoule (they are
+    // dropped on save anyway), so clear them here instead of showing them.
+    draft.site = null;
+    draft.ampouleStart = false;
     renderModal();
   });
 
@@ -1104,6 +1412,9 @@ document.addEventListener('keydown', (e) => {
     if (ui.pendingImport) {
       ui.pendingImport = null;
       renderModal();
+    } else if (ui.reminderIntro) {
+      ui.reminderIntro = false;
+      renderModal();
     } else if (ui.selectedDate) {
       closeDayDialog();
     }
@@ -1122,4 +1433,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   });
 }
 
+if (startsWithInstallGuide()) ui.screen = 'install';
 render();

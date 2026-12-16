@@ -4,7 +4,10 @@
  * across daylight saving time changes and travel.
  */
 
-import { formatMg, isIsoDate, todayIso } from './domain.js';
+import { isIsoDate, todayIso } from './domain.js?v=1.24.1';
+
+/** Fixed UID: one reminder per app; changing the hour must replace it, not add a second one. */
+export const REMINDER_UID = 'hormon-wzrostu-przypomnienie@hormon.tomaszkwietniewski.pl';
 
 function icsEscape(text) {
   return String(text ?? '')
@@ -33,8 +36,9 @@ function formatUtcStamp(date = new Date()) {
 
 /**
  * Generates an .ics string with a daily recurring event and 0-minute display alarm.
+ * The text contains no dose and no link (see comments below).
  */
-export function buildReminderIcs(schedule, lang = 'pl', appUrl = '', now = new Date()) {
+export function buildReminderIcs(schedule, lang = 'pl', now = new Date()) {
   const startDate = isIsoDate(schedule.startDateIso) ? schedule.startDateIso : todayIso(now);
   const today = todayIso(now);
   const effectiveStart = startDate > today ? startDate : today;
@@ -50,46 +54,47 @@ export function buildReminderIcs(schedule, lang = 'pl', appUrl = '', now = new D
   const dtEnd = `${dateCompact}T${pad2(endHour)}${pad2(endMinute)}00`;
   const dtStamp = formatUtcStamp(now);
 
-  const doseStr = formatMg(schedule.dailyDoseMg, lang);
   const child = (schedule.childName || '').trim();
-  const med = (schedule.medName || '').trim();
 
+  // The dose is intentionally NOT written into the calendar entry: the doctor can change it
+  // and the calendar would keep showing the old value. The app shows the current dose.
   const summary =
     lang === 'en'
-      ? (child ? `${child} — Growth hormone (${doseStr} mg)` : `Growth hormone (${doseStr} mg)`)
-      : (child ? `${child} — Hormon wzrostu (${doseStr} mg)` : `Hormon wzrostu (${doseStr} mg)`);
+      ? (child ? `${child}: growth hormone` : 'Growth hormone')
+      : (child ? `${child}: hormon wzrostu` : 'Hormon wzrostu');
 
+  // No URL on purpose: on iPhone a link from Calendar always opens Safari, which keeps its
+  // data apart from the Home Screen app, so the parent would land in an empty copy.
   const descLines =
     lang === 'en'
       ? [
-          `Daily dose: ${doseStr} mg${med ? ` (${med})` : ''}.`,
-          appUrl ? `Open app to mark dose & injection site: ${appUrl}` : 'Open Hormon Wzrostu Dawkowanie to mark dose.',
+          'Time for the daily growth hormone dose.',
+          'Open the Hormon Wzrostu app from your Home Screen to mark the dose and injection site.',
         ]
       : [
-          `Dawka dzienna: ${doseStr} mg${med ? ` (${med})` : ''}.`,
-          appUrl ? `Otwórz aplikację, aby odznaczyć podanie i miejsce wkłucia: ${appUrl}` : 'Otwórz Hormon Wzrostu Dawkowanie, aby odznaczyć podanie.',
+          'Czas na dzienną dawkę hormonu wzrostu.',
+          'Otwórz aplikację Hormon Wzrostu z ekranu głównego i oznacz podanie oraz miejsce wkłucia.',
         ];
 
   const alarmDesc =
     lang === 'en'
-      ? `${child ? `${child}: ` : ''}Time for daily dose (${doseStr} mg)`
-      : `${child ? `${child}: ` : ''}Czas na dzienną dawkę (${doseStr} mg)`;
+      ? `${child ? `${child}: ` : ''}time for the daily dose`
+      : `${child ? `${child}: ` : ''}czas na dzienną dawkę`;
 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Hormon Wzrostu Dawkowanie//PWA 1.24//PL',
+    'PRODID:-//Hormon Wzrostu Dawkowanie//PWA//PL',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:hormon-wzrostu-daily-${pad2(hour)}${pad2(minute)}@hormonwzrostu.pl`,
+    `UID:${REMINDER_UID}`,
     `DTSTAMP:${dtStamp}`,
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
     'RRULE:FREQ=DAILY',
     `SUMMARY:${icsEscape(summary)}`,
     `DESCRIPTION:${icsEscape(descLines.join('\n'))}`,
-    ...(appUrl ? [`URL:${appUrl}`] : []),
     'BEGIN:VALARM',
     'TRIGGER:PT0M',
     'ACTION:DISPLAY',

@@ -1,5 +1,5 @@
 /**
- * Local persistence repository — 1:1 equivalent of ScheduleRepository.kt + MainViewModel.kt.
+ * Local persistence repository - 1:1 equivalent of ScheduleRepository.kt + MainViewModel.kt.
  * Uses localStorage with a single atomic JSON state snapshot (plus best-effort persistent storage request).
  */
 
@@ -10,11 +10,15 @@ import {
   freezeHistoricalDoses,
   legacyAutoAnchors,
   parseAndValidateBackup,
-} from './domain.js';
+} from './domain.js?v=1.24.1';
 
 const STORAGE_KEY = 'hormon_wzrostu_state_v1';
 const DISMISS_IOS_KEY = 'hormon_dismiss_ios_install';
 const DISMISS_ANDROID_KEY = 'hormon_dismiss_android_banner';
+/** Reminder time last sent to Calendar ("HH:MM"); device-only, not part of the backup. */
+const REMINDER_EXPORTED_KEY = 'hormon_reminder_exported_time';
+// Device-only: on iPhone the user chose to keep using the app in Safari instead of installing it.
+const IOS_BROWSER_MODE_KEY = 'hormon_ios_browser_mode';
 
 function getDefaultState() {
   return {
@@ -224,6 +228,23 @@ export class Store {
 
   dismissIosBanner() {
     try { this.storage.setItem(DISMISS_IOS_KEY, '1'); } catch {}
+    this._notify();
+  }
+
+  isIosBrowserModeChosen() {
+    try { return this.storage.getItem(IOS_BROWSER_MODE_KEY) === '1'; } catch { return false; }
+  }
+
+  chooseIosBrowserMode() {
+    try { this.storage.setItem(IOS_BROWSER_MODE_KEY, '1'); } catch {}
+  }
+
+  getReminderExportedTime() {
+    try { return this.storage.getItem(REMINDER_EXPORTED_KEY) || ''; } catch { return ''; }
+  }
+
+  setReminderExportedTime(hhmm) {
+    try { this.storage.setItem(REMINDER_EXPORTED_KEY, hhmm); } catch {}
     this._notify();
   }
 
