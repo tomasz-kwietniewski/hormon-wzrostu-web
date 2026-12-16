@@ -4,10 +4,23 @@
  * across daylight saving time changes and travel.
  */
 
-import { isIsoDate, todayIso } from './domain.js?v=1.24.1';
+import { isIsoDate, todayIso } from './domain.js?v=1.25';
 
-/** Fixed UID: one reminder per app; changing the hour must replace it, not add a second one. */
-export const REMINDER_UID = 'hormon-wzrostu-przypomnienie@hormon.tomaszkwietniewski.pl';
+/**
+ * UID built from the hour and the title. iOS Calendar opens an .ics whose UID it already
+ * knows as the stored event (with "Delete Event", no "Add") and does not update it, so a
+ * fixed UID made "add again" after a time change show the old reminder (seen on iOS 27).
+ * Same settings give the same UID (no duplicate); a new hour or name gives a new event,
+ * and the app asks the parent to delete the old one.
+ */
+export function reminderUid(hour, minute, summary) {
+  let h = 0x811c9dc5; // FNV-1a, 32 bit
+  for (const ch of String(summary)) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `hormon-wzrostu-${pad2(hour)}${pad2(minute)}-${h.toString(16).padStart(8, '0')}@hormon.tomaszkwietniewski.pl`;
+}
 
 function icsEscape(text) {
   return String(text ?? '')
@@ -88,7 +101,7 @@ export function buildReminderIcs(schedule, lang = 'pl', now = new Date()) {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    `UID:${REMINDER_UID}`,
+    `UID:${reminderUid(hour, minute, summary)}`,
     `DTSTAMP:${dtStamp}`,
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,

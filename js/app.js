@@ -18,7 +18,7 @@ import {
   parseNumberFlexible,
   scheduleIsValid,
   todayIso,
-} from './domain.js?v=1.24.1';
+} from './domain.js?v=1.25';
 import {
   ampouleHint,
   APP_NAME,
@@ -27,10 +27,10 @@ import {
   PRIVACY_URL,
   resolveLang,
   STRINGS,
-} from './i18n.js?v=1.24.1';
-import { buildReminderIcs } from './ics.js?v=1.24.1';
-import { requestPersistentStorage, Store } from './storage.js?v=1.24.1';
-import { buildIntakeXlsx, exportFileName } from './xlsx.js?v=1.24.1';
+} from './i18n.js?v=1.25';
+import { buildReminderIcs } from './ics.js?v=1.25';
+import { requestPersistentStorage, Store } from './storage.js?v=1.25';
+import { buildIntakeXlsx, exportFileName } from './xlsx.js?v=1.25';
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
@@ -159,7 +159,9 @@ async function deliverFile(bytesOrString, fileName, mimeType, shareTitle) {
     try {
       const file = new File([blob], fileName, { type: mimeType });
       if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: shareTitle });
+        // Files only: iOS saves a title passed here as an extra text file
+        // next to the spreadsheet (seen in the Files app on iOS 27).
+        await navigator.share({ files: [file] });
         return true;
       }
     } catch (err) {

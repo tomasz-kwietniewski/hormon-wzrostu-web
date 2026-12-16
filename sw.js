@@ -1,18 +1,18 @@
-const CACHE_NAME = 'hormon-pwa-v1.24.1';
+const CACHE_NAME = 'hormon-pwa-v1.25';
 /** Cache filled by the page itself with the generated .ics (see openReminderInCalendar in app.js). */
 const ICS_CACHE = 'hormon-ics';
 
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.24.1',
-  './js/app.js?v=1.24.1',
-  './js/domain.js?v=1.24.1',
-  './js/xlsx.js?v=1.24.1',
-  './js/ics.js?v=1.24.1',
-  './js/i18n.js?v=1.24.1',
-  './js/storage.js?v=1.24.1',
-  './manifest.webmanifest?v=1.24.1',
+  './styles.css?v=1.25',
+  './js/app.js?v=1.25',
+  './js/domain.js?v=1.25',
+  './js/xlsx.js?v=1.25',
+  './js/ics.js?v=1.25',
+  './js/i18n.js?v=1.25',
+  './js/storage.js?v=1.25',
+  './manifest.webmanifest?v=1.25',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -214,13 +214,31 @@ function workbookXml(sheetName) {
   );
 }
 
+const SHEET_LAYOUT =
+  '<sheetViews><sheetView workbookViewId="0">' +
+  '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
+  '</sheetView></sheetViews>' +
+  '<cols>' +
+  '<col min="1" max="1" width="12" customWidth="1"/>' +
+  '<col min="2" max="2" width="12" customWidth="1"/>' +
+  '<col min="3" max="3" width="12" customWidth="1"/>' +
+  '<col min="4" max="4" width="16" customWidth="1"/>' +
+  '<col min="5" max="5" width="12" customWidth="1"/>' +
+  '<col min="6" max="6" width="45" customWidth="1"/>' +
+  '</cols>';
+
 export function buildIntakeXlsx(sheetName, labels, rows) {
   const headers = [labels.date, labels.day, labels.dose, labels.site, labels.status, labels.comment];
   const cols = 'ABCDEF';
 
   const parts = [
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
-    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>',
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+    // Frozen header row and column widths that fit the Polish headers, dates
+    // and site names, so the sheet is readable without widening columns
+    // (also in the iPhone Files preview). Same as XlsxExport.kt on Android.
+    SHEET_LAYOUT,
+    '<sheetData>',
     '<row r="1">',
     ...headers.map((h, i) => strCell(`${cols[i]}1`, h, 1)),
     '</row>',

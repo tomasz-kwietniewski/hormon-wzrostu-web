@@ -10,7 +10,7 @@ import {
   freezeHistoricalDoses,
   legacyAutoAnchors,
   parseAndValidateBackup,
-} from './domain.js?v=1.24.1';
+} from './domain.js?v=1.25';
 
 const STORAGE_KEY = 'hormon_wzrostu_state_v1';
 const DISMISS_IOS_KEY = 'hormon_dismiss_ios_install';

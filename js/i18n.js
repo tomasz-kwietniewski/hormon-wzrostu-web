@@ -3,10 +3,10 @@
  * plus PWA/iOS-specific guidance strings.
  */
 
-import { AmpouleState, formatMg } from './domain.js?v=1.24.1';
+import { AmpouleState, formatMg } from './domain.js?v=1.25';
 
 export const APP_NAME = 'Hormon Wzrostu Dawkowanie';
-export const APP_VERSION = '1.24.1 (Web/PWA)';
+export const APP_VERSION = '1.25 (Web/PWA)';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=pl.hormonwzrostu';
 export const PRIVACY_URL = 'https://tomaszkwietniewski.pl/hormon-wzrostu-dawkowanie/polityka-prywatnosci/';
 
@@ -94,7 +94,7 @@ export const STRINGS = {
     reminder_fallback_toggle: 'Karta Kalendarza się nie pojawiła?',
     reminder_fallback_link: 'Zapisz plik przypomnienia',
     reminder_fallback_hint: 'Wybierz „Zachowaj w Plikach”, potem otwórz zapisany plik w aplikacji Pliki i dodaj wydarzenie do Kalendarza.',
-    reminder_time_changed: (oldT, newT) => `Godzina przypomnienia zmieniła się z ${oldT} na ${newT}. Dodaj przypomnienie jeszcze raz, a jeśli w Kalendarzu zostanie też stare, usuń je.`,
+    reminder_time_changed: (oldT, newT) => `Godzina przypomnienia zmieniła się z ${oldT} na ${newT}. Dodaj przypomnienie jeszcze raz, a potem usuń z Kalendarza stare wydarzenie o ${oldT}.`,
     reminder_health_tip_toggle: 'Wskazówka: przypomnienie przebijające tryb cichy',
     reminder_health_tip_body: 'Przypomnienie, które dzwoni także przy wyciszonym telefonie, daje aplikacja Zdrowie: Przeglądaj, potem Leki. Po dodaniu leku włącz w jego opcjach przypomnienia uzupełniające i alerty krytyczne. Tutaj możesz dalej prowadzić cykl ampułki, miejsca wkłucia i eksport do Excela.',
     reminder_ics_toast: 'Plik przypomnienia jest gotowy. Otwórz go, aby dodać wpis do Kalendarza.',
@@ -270,7 +270,7 @@ export const STRINGS = {
     reminder_fallback_toggle: "The Calendar card didn't appear?",
     reminder_fallback_link: 'Save the reminder file',
     reminder_fallback_hint: 'Choose "Save to Files", then open the saved file in the Files app and add the event to Calendar.',
-    reminder_time_changed: (oldT, newT) => `The reminder time changed from ${oldT} to ${newT}. Add the reminder again and delete the old one if it stays in Calendar.`,
+    reminder_time_changed: (oldT, newT) => `The reminder time changed from ${oldT} to ${newT}. Add the reminder again, then delete the old ${oldT} event from Calendar.`,
     reminder_health_tip_toggle: 'Tip: alerts that bypass Silent Mode',
     reminder_health_tip_body: 'For a reminder that sounds even when the phone is muted, use the Health app: Browse, then Medications. After adding the medication, turn on Follow Up Reminders and Critical Alerts in its options. Keep using this app for the ampoule cycle, injection sites and Excel export.',
     reminder_ics_toast: 'The reminder file is ready. Open it to add the event to Calendar.',
