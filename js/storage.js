@@ -10,7 +10,7 @@ import {
   freezeHistoricalDoses,
   legacyAutoAnchors,
   parseAndValidateBackup,
-} from './domain.js?v=1.25';
+} from './domain.js?v=1.25.1';
 
 const STORAGE_KEY = 'hormon_wzrostu_state_v1';
 const DISMISS_IOS_KEY = 'hormon_dismiss_ios_install';
@@ -231,12 +231,20 @@ export class Store {
     this._notify();
   }
 
-  isIosBrowserModeChosen() {
+  isBrowserModeChosen() {
     try { return this.storage.getItem(IOS_BROWSER_MODE_KEY) === '1'; } catch { return false; }
   }
 
-  chooseIosBrowserMode() {
+  chooseBrowserMode() {
     try { this.storage.setItem(IOS_BROWSER_MODE_KEY, '1'); } catch {}
+  }
+
+  isIosBrowserModeChosen() {
+    return this.isBrowserModeChosen();
+  }
+
+  chooseIosBrowserMode() {
+    this.chooseBrowserMode();
   }
 
   getReminderExportedTime() {

@@ -3,10 +3,10 @@
  * plus PWA/iOS-specific guidance strings.
  */
 
-import { AmpouleState, formatMg } from './domain.js?v=1.25';
+import { AmpouleState, formatMg } from './domain.js?v=1.25.1';
 
 export const APP_NAME = 'Hormon Wzrostu Dawkowanie';
-export const APP_VERSION = '1.25 (Web/PWA)';
+export const APP_VERSION = '1.25.1 (Web/PWA)';
 export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=pl.hormonwzrostu';
 export const PRIVACY_URL = 'https://tomaszkwietniewski.pl/hormon-wzrostu-dawkowanie/polityka-prywatnosci/';
 
@@ -77,6 +77,30 @@ export const STRINGS = {
     android_banner_title: 'Używasz Androida?',
     android_banner_body: 'Na Androida dostępna jest też natywna aplikacja w Google Play z wbudowanym budzikiem przypomnień.',
     android_banner_btn: 'Otwórz w Google Play',
+
+    // First-visit landing screens (Android direct Google Play + desktop platform picker)
+    landing_subtitle: 'Darmowy dziennik dawkowania hormonu wzrostu - bez konta, reklam i serwera.',
+    landing_feat1: 'Codzienne przypomnienia o stałej porze',
+    landing_feat2: 'Kalendarz podań i rotacja miejsc wkłucia',
+    landing_feat3: 'Zapas ampułki i eksport do Excela dla lekarza',
+    landing_feat4: 'Dane wyłącznie lokalnie na Twoim telefonie',
+    landing_use_browser: 'Korzystaj w przeglądarce',
+
+    android_landing_title: 'Pobierz aplikację na Androida',
+    android_landing_body: 'Na telefonie z Androidem zainstaluj darmową aplikację ze Sklepu Google Play. Wysyła codzienne powiadomienia z dawką, dniem cyklu i stanem ampułki - działa bez internetu.',
+    android_landing_btn: 'Pobierz z Google Play',
+    android_landing_browser_note: 'Jeśli nie korzystasz ze Sklepu Google Play albo chcesz tylko podejrzeć aplikację.',
+    android_landing_ios_link: 'Wersja na iPhone’a (iOS)',
+
+    choose_title: 'Wybierz swój telefon',
+    choose_lead: 'Otwórz hormon.tomaszkwietniewski.pl na telefonie, a strona sama rozpozna Twój system. Możesz też wybrać wersję poniżej.',
+    choose_android_title: 'Telefon z Androidem',
+    choose_android_desc: 'Darmowa aplikacja ze Sklepu Google Play z codziennymi powiadomieniami o dawce i stanie ampułki.',
+    choose_android_btn: 'Pobierz z Google Play',
+    choose_ios_title: 'iPhone (iOS)',
+    choose_ios_desc: 'Darmowa aplikacja dodawana z Safari na ekran główny. Działa offline, z przypomnieniami w Kalendarzu.',
+    choose_ios_btn: 'Instrukcja na iPhone’a',
+    choose_browser_note: 'Możesz też uruchomić wersję webową bezpośrednio w tej przeglądarce, bez instalacji.',
 
     reminder_setup_title: 'Ostatni krok: codzienne przypomnienie',
     reminder_card_title: 'Codzienne przypomnienie',
@@ -253,6 +277,29 @@ export const STRINGS = {
     android_banner_title: 'Using Android?',
     android_banner_body: 'A native Android version with built-in alarm reminders is also available on Google Play.',
     android_banner_btn: 'Open in Google Play',
+
+    landing_subtitle: 'Free growth hormone dosing log - no account, no ads, no server.',
+    landing_feat1: 'Daily reminders at a set time',
+    landing_feat2: 'Dosing calendar and injection site rotation',
+    landing_feat3: 'Ampoule supply estimate and Excel export for your doctor',
+    landing_feat4: 'Data stored locally on your phone only',
+    landing_use_browser: 'Use in browser',
+
+    android_landing_title: 'Get the Android app',
+    android_landing_body: 'On an Android phone, install the free app from Google Play. It sends daily notifications with the dose, cycle day and ampoule status - completely offline.',
+    android_landing_btn: 'Get it on Google Play',
+    android_landing_browser_note: 'If you do not use Google Play or just want to preview the app.',
+    android_landing_ios_link: 'iPhone (iOS) version',
+
+    choose_title: 'Choose your phone',
+    choose_lead: 'Open hormon.tomaszkwietniewski.pl on your phone and the page will detect your system automatically. You can also choose a version below.',
+    choose_android_title: 'Android phone',
+    choose_android_desc: 'Free app on Google Play with daily dose and ampoule notifications.',
+    choose_android_btn: 'Get it on Google Play',
+    choose_ios_title: 'iPhone (iOS)',
+    choose_ios_desc: 'Free web app added from Safari to your Home Screen. Works offline, with Calendar reminders.',
+    choose_ios_btn: 'iPhone install guide',
+    choose_browser_note: 'You can also open the web version directly in this browser without installing.',
 
     reminder_setup_title: 'Last step: daily reminder',
     reminder_card_title: 'Daily reminder',

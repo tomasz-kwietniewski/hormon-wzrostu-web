@@ -18,7 +18,7 @@ import {
   parseNumberFlexible,
   scheduleIsValid,
   todayIso,
-} from './domain.js?v=1.25';
+} from './domain.js?v=1.25.1';
 import {
   ampouleHint,
   APP_NAME,
@@ -27,10 +27,11 @@ import {
   PRIVACY_URL,
   resolveLang,
   STRINGS,
-} from './i18n.js?v=1.25';
-import { buildReminderIcs } from './ics.js?v=1.25';
-import { requestPersistentStorage, Store } from './storage.js?v=1.25';
-import { buildIntakeXlsx, exportFileName } from './xlsx.js?v=1.25';
+} from './i18n.js?v=1.25.1';
+import { buildReminderIcs } from './ics.js?v=1.25.1';
+import { detectPlatform, initialScreen } from './platform.js?v=1.25.1';
+import { requestPersistentStorage, Store } from './storage.js?v=1.25.1';
+import { buildIntakeXlsx, exportFileName } from './xlsx.js?v=1.25.1';
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
@@ -53,11 +54,16 @@ const IOS_SHARE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="n
 const IOS_TOGGLE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6.5" width="20" height="11" rx="5.5" fill="#34C759"/><circle cx="16.5" cy="12" r="4.2" fill="#FFFFFF"/></svg>`;
 const IOS_MORE_DOWN_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></svg>`;
 const IOS_ADD_HOME_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>`;
+const PLAY_STORE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.5 3.6c-.3.3-.5.7-.5 1.3v14.2c0 .6.2 1 .5 1.3l.1.1 7.9-7.9v-.2L5.6 3.5l-.1.1zm10.6 10.7-2.6-2.6v-.2l2.6-2.6.1.1 3.1 1.8c.9.5.9 1.3 0 1.8l-3.1 1.8-.1-.1zm-2.5 2.5-2.6-2.6-6.9 6.9c.3.3.8.3 1.4 0l8.1-4.3zm0-9.6L5.5 2.9c-.6-.3-1.1-.3-1.4 0l6.9 6.9 2.6-2.6z"/></svg>`;
+const ANDROID_PHONE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M8.5 7.5 6.8 4.8M15.5 7.5l1.7-2.7"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4.5 17.5h15v-2.2a7.5 7.5 0 0 0-15 0v2.2z"/><circle cx="9.2" cy="13.2" r="1.1" fill="currentColor"/><circle cx="14.8" cy="13.2" r="1.1" fill="currentColor"/></svg>`;
+const IPHONE_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.68c-.02-2.17 1.77-3.22 1.85-3.27-1.01-1.48-2.58-1.68-3.14-1.7-1.33-.14-2.61.79-3.29.79-.68 0-1.73-.77-2.85-.75-1.46.02-2.82.85-3.57 2.16-1.53 2.65-.39 6.57 1.09 8.72.73 1.05 1.59 2.23 2.73 2.19 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.85.69 1.18-.02 1.93-1.07 2.65-2.12.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.34-.9-2.36-3.53zM14.2 6.26c.6-.73 1.01-1.74.9-2.76-.87.04-1.93.58-2.55 1.31-.55.64-1.04 1.68-.91 2.67.97.07 1.96-.49 2.56-1.22z"/></svg>`;
+const CHECK_CIRCLE_SVG = `<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.2"/><path fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5.4 9.2l2.4 2.4 4.8-5.1"/></svg>`;
 
 const store = new Store();
 
 const ui = {
-  screen: 'main', // 'main' | 'settings'
+  screen: 'main', // 'main' | 'settings' | 'install' | 'android' | 'choose'
+  prevScreen: null,
   today: todayIso(),
   calYear: Number(todayIso().slice(0, 4)),
   calMonth: Number(todayIso().slice(5, 7)),
@@ -115,9 +121,12 @@ function isStandaloneMode() {
   );
 }
 
+function currentPlatform() {
+  return detectPlatform(navigator.userAgent || '', navigator.platform || '', navigator.maxTouchPoints || 0);
+}
+
 function isIosDevice() {
-  const ua = navigator.userAgent || '';
-  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return currentPlatform() === 'ios';
 }
 
 /** iPhone browsers other than Safari (Chrome, Firefox, in-app browsers of Messenger, Gmail...). */
@@ -125,22 +134,17 @@ function isOtherIosBrowser() {
   return /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Line\/|LinkedInApp|Twitter/i.test(navigator.userAgent || '');
 }
 
-/**
- * On iPhone in Safari, data entered in the browser stays apart from the Home Screen app.
- * A first-time visitor therefore starts with the install guide instead of the app.
- * Someone who already has data in Safari (or chose the browser) goes straight to the app.
- */
-function startsWithInstallGuide() {
-  return (
-    isIosDevice() &&
-    !isStandaloneMode() &&
-    !scheduleIsValid(store.state.schedule) &&
-    !store.isIosBrowserModeChosen()
-  );
+function isAndroidDevice() {
+  return currentPlatform() === 'android';
 }
 
-function isAndroidDevice() {
-  return /Android/i.test(navigator.userAgent || '');
+function resolveStartScreen() {
+  return initialScreen({
+    platform: currentPlatform(),
+    standalone: isStandaloneMode(),
+    hasSchedule: scheduleIsValid(store.state.schedule),
+    browserModeChosen: store.isBrowserModeChosen(),
+  });
 }
 
 /**
@@ -501,9 +505,114 @@ function renderReminderCard(timeStr, exportedTime) {
   `;
 }
 
+function renderLandingHero(t) {
+  return `
+    <header class="landing-hero">
+      <img class="landing-app-icon" src="./icons/apple-touch-icon.png" alt="" width="56" height="56">
+      <h1 class="landing-title">${esc(APP_NAME)}</h1>
+      <p class="landing-subtitle">${esc(t.landing_subtitle)}</p>
+    </header>
+  `;
+}
+
+function renderLandingFeatures(t) {
+  const feats = [t.landing_feat1, t.landing_feat2, t.landing_feat3, t.landing_feat4];
+  return `
+    <section class="card">
+      <ul class="landing-features">
+        ${feats.map((f) => `<li><span class="landing-feat-icon">${CHECK_CIRCLE_SVG}</span><span>${esc(f)}</span></li>`).join('')}
+      </ul>
+    </section>
+  `;
+}
+
+function renderAndroidScreen() {
+  const t = getStrings();
+  return `
+    <main class="content landing-screen">
+      ${renderLandingHero(t)}
+
+      <section class="card card-primary landing-cta-card">
+        <div class="platform-icon-badge">${ANDROID_PHONE_SVG}</div>
+        <h2 class="card-title">${esc(t.android_landing_title)}</h2>
+        <p class="card-body">${esc(t.android_landing_body)}</p>
+        <a class="btn btn-primary btn-full btn-lg landing-main-btn" href="${PLAY_STORE_URL}" target="_blank" rel="noopener">
+          <span class="btn-icon">${PLAY_STORE_SVG}</span>
+          <span>${esc(t.android_landing_btn)}</span>
+        </a>
+      </section>
+
+      ${renderLandingFeatures(t)}
+
+      <div class="install-browser">
+        <button class="btn btn-text" id="btn-use-browser">${esc(t.landing_use_browser)}</button>
+        <p class="card-body small muted">${esc(t.android_landing_browser_note)}</p>
+      </div>
+
+      <p class="disclaimer">${esc(t.disclaimer)}</p>
+      <footer class="footer-links">
+        <a href="${PRIVACY_URL}" target="_blank" rel="noopener">${esc(t.privacy_policy_link)}</a>
+        <button type="button" class="footer-link-btn" id="btn-switch-ios">${esc(t.android_landing_ios_link)}</button>
+      </footer>
+    </main>
+  `;
+}
+
+function renderChooseScreen() {
+  const t = getStrings();
+  return `
+    <main class="content landing-screen">
+      ${renderLandingHero(t)}
+
+      <div class="choose-intro">
+        <h2 class="choose-title">${esc(t.choose_title)}</h2>
+        <p class="card-body muted">${esc(t.choose_lead)}</p>
+      </div>
+
+      <div class="platform-grid">
+        <section class="card platform-tile">
+          <div class="platform-tile-head">
+            <div class="platform-icon-badge">${ANDROID_PHONE_SVG}</div>
+            <h3 class="card-title">${esc(t.choose_android_title)}</h3>
+          </div>
+          <p class="card-body muted">${esc(t.choose_android_desc)}</p>
+          <a class="btn btn-primary btn-full platform-tile-btn" href="${PLAY_STORE_URL}" target="_blank" rel="noopener">
+            <span class="btn-icon">${PLAY_STORE_SVG}</span>
+            <span>${esc(t.choose_android_btn)}</span>
+          </a>
+        </section>
+
+        <section class="card platform-tile">
+          <div class="platform-tile-head">
+            <div class="platform-icon-badge">${IPHONE_SVG}</div>
+            <h3 class="card-title">${esc(t.choose_ios_title)}</h3>
+          </div>
+          <p class="card-body muted">${esc(t.choose_ios_desc)}</p>
+          <button type="button" class="btn btn-primary btn-full platform-tile-btn" id="btn-choose-ios">
+            <span>${esc(t.choose_ios_btn)}</span>
+          </button>
+        </section>
+      </div>
+
+      ${renderLandingFeatures(t)}
+
+      <div class="install-browser">
+        <button class="btn btn-text" id="btn-use-browser">${esc(t.landing_use_browser)}</button>
+        <p class="card-body small muted">${esc(t.choose_browser_note)}</p>
+      </div>
+
+      <p class="disclaimer">${esc(t.disclaimer)}</p>
+      <footer class="footer-links">
+        <a href="${PRIVACY_URL}" target="_blank" rel="noopener">${esc(t.privacy_policy_link)}</a>
+      </footer>
+    </main>
+  `;
+}
+
 function renderInstallScreen() {
   const t = getStrings();
   const hasData = scheduleIsValid(store.state.schedule);
+  const showBack = hasData || Boolean(ui.prevScreen);
   const step = (n, text, icons, note = '') => `
     <li>
       <span class="step-num">${n}</span>
@@ -521,13 +630,13 @@ function renderInstallScreen() {
     </li>`;
 
   return `
-    ${hasData ? `
+    ${showBack ? `
       <header class="topbar topbar-static">
         <div class="topbar-left">
           <div class="brand-badge">${LOGO_SVG}</div>
           <h1 class="topbar-title">${esc(APP_NAME)}</h1>
         </div>
-        <button class="btn btn-text btn-compact" id="btn-install-back">${esc(t.btn_back)}</button>
+        <button class="btn btn-text btn-compact" id="btn-install-back">‹ ${esc(t.btn_back)}</button>
       </header>` : ''}
     <section class="install-path" aria-labelledby="install-title">
       <div class="install-path-head">
@@ -949,12 +1058,19 @@ function render() {
   document.documentElement.lang = getLang();
   const root = document.getElementById('app');
   if (!root) return;
+  root.classList.toggle('is-wide', ui.screen === 'choose');
   if (ui.screen === 'settings') {
     root.innerHTML = renderSettingsScreen();
     bindSettingsEvents();
   } else if (ui.screen === 'install') {
     root.innerHTML = renderInstallScreen();
     bindInstallEvents();
+  } else if (ui.screen === 'android') {
+    root.innerHTML = renderAndroidScreen();
+    bindLandingEvents();
+  } else if (ui.screen === 'choose') {
+    root.innerHTML = renderChooseScreen();
+    bindLandingEvents();
   } else {
     root.innerHTML = renderMainScreen();
     bindMainEvents();
@@ -969,6 +1085,7 @@ function bindMainEvents() {
 
   document.getElementById('btn-dismiss-ios')?.addEventListener('click', () => store.dismissIosBanner());
   document.getElementById('btn-show-install')?.addEventListener('click', () => {
+    ui.prevScreen = 'main';
     ui.screen = 'install';
     render();
     window.scrollTo(0, 0);
@@ -1058,14 +1175,39 @@ function bindMainEvents() {
   });
 }
 
+function bindLandingEvents() {
+  document.getElementById('btn-use-browser')?.addEventListener('click', () => {
+    store.chooseBrowserMode();
+    ui.prevScreen = null;
+    ui.screen = 'main';
+    render();
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('btn-choose-ios')?.addEventListener('click', () => {
+    ui.prevScreen = 'choose';
+    ui.screen = 'install';
+    render();
+    window.scrollTo(0, 0);
+  });
+  document.getElementById('btn-switch-ios')?.addEventListener('click', () => {
+    ui.prevScreen = 'android';
+    ui.screen = 'install';
+    render();
+    window.scrollTo(0, 0);
+  });
+}
+
 function bindInstallEvents() {
   const t = getStrings();
   document.getElementById('btn-install-back')?.addEventListener('click', () => {
-    ui.screen = 'main';
+    ui.screen = ui.prevScreen || 'main';
+    ui.prevScreen = null;
     render();
+    window.scrollTo(0, 0);
   });
   document.getElementById('btn-use-browser')?.addEventListener('click', () => {
-    store.chooseIosBrowserMode();
+    store.chooseBrowserMode();
+    ui.prevScreen = null;
     ui.screen = 'main';
     render();
     window.scrollTo(0, 0);
@@ -1435,5 +1577,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   });
 }
 
-if (startsWithInstallGuide()) ui.screen = 'install';
+ui.screen = resolveStartScreen();
 render();

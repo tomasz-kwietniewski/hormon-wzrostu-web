@@ -4,7 +4,7 @@
  * across daylight saving time changes and travel.
  */
 
-import { isIsoDate, todayIso } from './domain.js?v=1.25';
+import { isIsoDate, todayIso } from './domain.js?v=1.25.1';
 
 /**
  * UID built from the hour and the title. iOS Calendar opens an .ics whose UID it already
